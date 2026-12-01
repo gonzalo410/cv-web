@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Github,
@@ -17,6 +17,10 @@ import {
   Briefcase,
   Sparkles,
   Download,
+  Trophy,
+  Accessibility,
+  Play,
+  X,
 } from "lucide-react";
 
 const fadeUp = {
@@ -39,9 +43,42 @@ const skills = [
   { name: { es: "Kotlin", en: "Kotlin" }, icon: <Smartphone className="h-5 w-5" /> },
   { name: { es: "IA aplicada", en: "Applied AI" }, icon: <Brain className="h-5 w-5" /> },
   { name: { es: "Git / GitHub", en: "Git / GitHub" }, icon: <Github className="h-5 w-5" /> },
+  { name: { es: "Accesibilidad web (WCAG)", en: "Web Accessibility (WCAG)" }, icon: <Accessibility className="h-5 w-5" /> },
 ];
 
-const projects = [
+type LocalizedText = { es: string; en: string };
+
+type Project = {
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  description: LocalizedText;
+  tags: { es: string[]; en: string[] };
+  link: string;
+  award?: LocalizedText;
+  video?: string;
+  poster?: string;
+};
+
+const projects: Project[] = [
+  {
+    title: { es: "Convive", en: "Convive" },
+    subtitle: {
+      es: "Tecnología accesible para la convivencia escolar",
+      en: "Accessible technology for school coexistence",
+    },
+    description: {
+      es: "Prototipo del I Hackathon de Tecnologías Accesibles e Inclusivas (Alicante, 2026), reto de Educación: una pulsera con la que el alumnado con TEA o discapacidad intelectual pide ayuda en un toque, y un panel donde el profesorado recibe el aviso, lo asume y lo cierra. Desarrollé la pulsera y su simulador web: cuatro botones diferenciados por color, pictograma, relieve y vibración.",
+      en: "Prototype built at the 1st Hackathon of Accessible and Inclusive Technologies (Alicante, 2026), Education challenge: a wristband that lets students with autism or intellectual disabilities ask for help with one tap, and a dashboard where teachers receive the alert, take it on and close it. I built the wristband and its web simulator: four buttons distinguished by colour, pictogram, relief and vibration.",
+    },
+    tags: {
+      es: ["Accesibilidad", "JavaScript", "APIs", "UX inclusiva", "Laravel"],
+      en: ["Accessibility", "JavaScript", "APIs", "Inclusive UX", "Laravel"],
+    },
+    link: "https://github.com/garsau0/Convive",
+    award: { es: "2º puesto · Hackathon 2026", en: "2nd place · Hackathon 2026" },
+    video: "convive-demo.mp4",
+    poster: "convive-demo-poster.jpg",
+  },
   {
     title: { es: "RiseSense", en: "RiseSense" },
     subtitle: {
@@ -197,6 +234,8 @@ const copy = {
     projectsTitle: "Trabajo con ideas que conectan código y utilidad",
     featuredProject: "Proyecto destacado",
     viewMore: "Ver más",
+    watchDemo: "Ver la demo (3 min)",
+    closeVideo: "Cerrar",
     expEyebrow: "Experiencia y formación",
     expTitle: "Base técnica, aprendizaje constante y mentalidad builder",
     professionalExperience: "Experiencia Profesional",
@@ -257,6 +296,8 @@ const copy = {
     projectsTitle: "Building ideas that connect code with real-world value",
     featuredProject: "Featured project",
     viewMore: "View more",
+    watchDemo: "Watch the demo (3 min)",
+    closeVideo: "Close",
     expEyebrow: "Experience & Education",
     expTitle: "Technical foundation, continuous learning and a builder mindset",
     professionalExperience: "Professional Experience",
@@ -306,7 +347,21 @@ function GlassCard({ children, className = "" }: GlassCardProps) {
 
 export default function CVWebsite() {
   const [language, setLanguage] = useState<Language>("es");
+  const [activeVideo, setActiveVideo] = useState<Project | null>(null);
   const t = copy[language];
+
+  useEffect(() => {
+    if (!activeVideo) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActiveVideo(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [activeVideo]);
 
   const cvFile =
     language === "en"
@@ -490,10 +545,49 @@ export default function CVWebsite() {
             {projects.map((project, index) => (
               <motion.div key={project.title.en} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.45, delay: index * 0.08 }}>
                 <GlassCard className="group h-full p-6 transition hover:-translate-y-1 hover:bg-white/[0.07]">
-                  <div className="mb-6 flex h-44 items-end rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,rgba(217,70,239,0.22),rgba(34,211,238,0.12),rgba(255,255,255,0.04))] p-5">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.22em] text-white/45">{t.featuredProject}</p>
+                  <div
+                    className={`relative mb-6 flex h-44 items-end overflow-hidden rounded-[24px] border border-white/10 p-5 ${
+                      project.video
+                        ? "bg-[#0a1023]"
+                        : "bg-[linear-gradient(135deg,rgba(217,70,239,0.22),rgba(34,211,238,0.12),rgba(255,255,255,0.04))]"
+                    }`}
+                  >
+                    {project.video ? (
+                      <>
+                        <img
+                          src={`${import.meta.env.BASE_URL}${project.poster}`}
+                          alt=""
+                          aria-hidden="true"
+                          className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:opacity-75"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#050816] via-[#050816]/55 to-transparent" />
+                        <button
+                          type="button"
+                          onClick={() => setActiveVideo(project)}
+                          aria-label={`${project.title[language]} - ${t.watchDemo}`}
+                          className="absolute inset-0 z-20 cursor-pointer rounded-[24px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        />
+                        <span className="pointer-events-none absolute right-4 top-4 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/50 backdrop-blur transition duration-300 group-hover:scale-110">
+                          <Play className="h-5 w-5 translate-x-[1px] text-white" />
+                        </span>
+                      </>
+                    ) : null}
+                    <div className="pointer-events-none relative z-10">
+                      {project.award ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1 text-xs font-medium text-amber-200">
+                          <Trophy className="h-3.5 w-3.5" />
+                          {project.award[language]}
+                        </span>
+                      ) : (
+                        <p className="text-xs uppercase tracking-[0.22em] text-white/45">{t.featuredProject}</p>
+                      )}
                       <h3 className="mt-2 text-2xl font-semibold text-white">{project.title[language]}</h3>
+                      {project.video ? (
+                        <span className="mt-1 flex items-center gap-1.5 text-xs text-white/70">
+                          <Play className="h-3 w-3" />
+                          {t.watchDemo}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                   <p className="text-sm font-medium text-fuchsia-300/90">{project.subtitle[language]}</p>
@@ -591,6 +685,35 @@ export default function CVWebsite() {
           </GlassCard>
         </motion.section>
       </main>
+
+      {activeVideo ? (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeVideo.title[language]} - ${t.watchDemo}`}
+          onClick={() => setActiveVideo(null)}
+        >
+          <div className="relative w-full max-w-5xl" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setActiveVideo(null)}
+              className="mb-3 ml-auto flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/20 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+              {t.closeVideo}
+            </button>
+            <video
+              src={`${import.meta.env.BASE_URL}${activeVideo.video}`}
+              poster={`${import.meta.env.BASE_URL}${activeVideo.poster}`}
+              controls
+              autoPlay
+              playsInline
+              className="w-full rounded-2xl border border-white/10 bg-black shadow-2xl shadow-black/60"
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
